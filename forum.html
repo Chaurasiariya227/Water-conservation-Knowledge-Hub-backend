@@ -1,0 +1,244 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Community Forum - Water Conservation</title>
+  <link rel="stylesheet" href="style.css">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background-color: #f4f9fc;
+      margin: 0;
+    }
+
+    header {
+      background-color: #0077b6;
+      color: white;
+      padding: 15px 0;
+      text-align: center;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+    }
+
+    .navbar {
+      display: flex;
+      justify-content: space-between;
+      list-style: none;
+      padding: 0 20px;
+      margin: 0;
+    }
+
+    .navbar .nav-left,
+    .navbar .nav-right {
+      display: flex;
+      gap: 15px;
+    }
+
+    .navbar a {
+      color: white;
+      text-decoration: none;
+      padding: 8px 12px;
+      border-radius: 5px;
+      transition: background 0.3s;
+    }
+
+    .navbar a:hover {
+      background-color: #0096c7;
+    }
+
+    .forum-container {
+      max-width: 1000px;
+      margin: auto;
+      padding: 40px 20px;
+    }
+
+    h2 {
+      color: #0077b6;
+      text-align: center;
+      margin-bottom: 30px;
+    }
+
+    form {
+      background-color: #e0f7fa;
+      padding: 20px;
+      border-radius: 10px;
+      margin-bottom: 30px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.05);
+    }
+
+    form input, form textarea {
+      width: 100%;
+      padding: 12px;
+      margin-top: 10px;
+      border: 1px solid #ccc;
+      border-radius: 6px;
+      font-size: 16px;
+    }
+
+    form button {
+      margin-top: 15px;
+      background-color: #0077b6;
+      color: white;
+      padding: 10px 20px;
+      border: none;
+      border-radius: 6px;
+      font-weight: bold;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+
+    form button:hover {
+      background-color: #0096c7;
+    }
+
+    .post {
+      background-color: #fff;
+      border-left: 5px solid #00b4d8;
+      padding: 20px;
+      margin-bottom: 20px;
+      border-radius: 8px;
+      box-shadow: 0 3px 8px rgba(0, 0, 0, 0.05);
+    }
+
+    .post h4 {
+      color: #023e8a;
+    }
+
+    .post p {
+      margin-top: 8px;
+      color: #444;
+    }
+
+    .post small {
+      display: block;
+      margin-top: 5px;
+      color: #777;
+    }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Community Forum</h1>
+    <nav>
+      <ul class="navbar">
+        <div class="nav-left">
+          <li><a href="index.html">Home</a></li>
+          <li><a href="forum.html">Community Forum</a></li>
+          <li><a href="map.html">Map</a></li>
+          <li><a href="tracker.html">Usage Tracker</a></li>
+          <li><a href="leaderboard.html">Leaderboard</a></li>
+          <li><a href="ngos.html">NGOs & Schemes</a></li>
+        </div>
+        <div class="nav-right" id="authNav">
+          <!-- Login / Welcome will be injected here -->
+        </div>
+      </ul>
+    </nav>
+  </header>
+
+  <div class="forum-container">
+    <h2>Share Your Water Conservation Story</h2>
+
+    <form id="postForm">
+      <input type="text" id="title" placeholder="Post Title" required>
+      <textarea id="content" rows="5" placeholder="Describe your experience..." required></textarea>
+      <button type="submit">Post</button>
+    </form>
+
+    <section id="postSection">
+      <!-- Posts will load here -->
+    </section>
+  </div>
+
+  <footer>
+    <p style="text-align:center; padding: 15px;">© 2024 Water Conservation</p>
+  </footer>
+
+  <script>
+    const API_BASE = "http://localhost:5000/api/posts";
+    const token = localStorage.getItem("token");
+    const username = localStorage.getItem("username"); // Store username after login
+    const postForm = document.getElementById("postForm");
+    const postSection = document.getElementById("postSection");
+    const authNav = document.getElementById("authNav");
+
+    // Update navbar based on login state
+    function updateNavbar() {
+      if (token && username) {
+        authNav.innerHTML = `<li><a href="#" id="welcomeUser">Welcome, ${username}</a></li>`;
+        document.getElementById("welcomeUser").addEventListener("click", () => {
+          window.location.href = "dashboard.html";
+        });
+      } else {
+        authNav.innerHTML = `<li><a href="login.html" class="login-btn">Login</a></li>`;
+      }
+    }
+
+    // Load posts
+    async function loadPosts() {
+      postSection.innerHTML = "<p>Loading posts...</p>";
+      try {
+        const res = await fetch(API_BASE);
+        const posts = await res.json();
+        postSection.innerHTML = "";
+
+        posts.forEach(post => {
+          const postDiv = document.createElement("div");
+          postDiv.className = "post";
+          postDiv.innerHTML = `
+            <h4>${post.title}</h4>
+            <p>${post.content}</p>
+            <small>By ${post.username} on ${new Date(post.created_at).toLocaleString()}</small>
+          `;
+          postSection.appendChild(postDiv);
+        });
+      } catch (err) {
+        console.error(err);
+        postSection.innerHTML = "<p>Failed to load posts.</p>";
+      }
+    }
+
+    // Handle post submission
+    postForm.addEventListener("submit", async function (e) {
+      e.preventDefault();
+      const title = document.getElementById("title").value.trim();
+      const content = document.getElementById("content").value.trim();
+
+      if (!token) {
+        alert("Please log in to create a post.");
+        return;
+      }
+
+      try {
+        const res = await fetch(API_BASE, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "Authorization": `Bearer ${token}`
+          },
+          body: JSON.stringify({ title, content })
+        });
+
+        const data = await res.json();
+
+        if (res.ok) {
+          alert("Post created successfully!");
+          postForm.reset();
+          loadPosts();
+        } else {
+          alert(data.message || "Failed to create post");
+        }
+      } catch (err) {
+        console.error(err);
+        alert("Error creating post");
+      }
+    });
+
+    // Initial load
+    updateNavbar();
+    loadPosts();
+  </script>
+
+</body>
+</html>

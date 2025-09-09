@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>User Dashboard</title>
+  <style>
+    body {
+      margin: 0;
+      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+      background: linear-gradient(to bottom right, #f0f4ff, #e8ecf9);
+      color: #333;
+    }
+
+    header {
+      background-color: #4a6cf7;
+      padding: 1rem 2rem;
+      color: white;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    }
+
+    header h1 {
+      margin: 0;
+      font-size: 1.6rem;
+    }
+
+    header button {
+      background: white;
+      color: #4a6cf7;
+      border: none;
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 500;
+    }
+    header button:hover {
+      background: #f1f1f1;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: auto;
+      padding: 2rem;
+    }
+
+    /* Profile Card */
+    .profile-card {
+      background: white;
+      border-radius: 12px;
+      padding: 1.5rem;
+      display: flex;
+      align-items: center;
+      gap: 1.5rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+      margin-bottom: 2rem;
+      flex-wrap: wrap;
+    }
+
+    .profile-card img {
+      width: 90px;
+      height: 90px;
+      border-radius: 50%;
+      border: 3px solid #4a6cf7;
+      object-fit: cover;
+    }
+
+    .profile-card input[type="file"] {
+      display: none;
+    }
+
+    .upload-btn {
+      display: inline-block;
+      background: #4a6cf7;
+      color: white;
+      padding: 0.4rem 0.8rem;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+    }
+
+    /* Stats Section */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 1rem;
+      margin-bottom: 2rem;
+    }
+
+    .stat-box {
+      background: white;
+      border-radius: 10px;
+      padding: 1rem;
+      text-align: center;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+      transition: transform 0.2s ease;
+    }
+    .stat-box:hover {
+      transform: translateY(-5px);
+    }
+
+    .stat-box h3 {
+      font-size: 2rem;
+      color: #4a6cf7;
+      margin-bottom: 0.3rem;
+    }
+
+    /* Posts Section */
+    .recent-activity {
+      margin-top: 2rem;
+    }
+
+    .recent-activity h3 {
+      margin-top: 0;
+    }
+
+    .posts-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+      gap: 1.5rem;
+    }
+
+    .post-tile {
+      background: white;
+      border-radius: 12px;
+      padding: 1rem;
+      box-shadow: 0 4px 20px rgba(0,0,0,0.05);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .post-tile strong {
+      color: #4a6cf7;
+      font-size: 1rem;
+    }
+
+    .post-tile p {
+      font-size: 0.9rem;
+      margin-top: 0.5rem;
+    }
+
+    .post-date {
+      font-size: 0.75rem;
+      color: #777;
+      margin-top: 0.3rem;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Welcome, <span id="dashboardUsername"></span> 👋</h1>
+    <button id="loginBtn" style="display:none;">Login</button>
+    <button id="logoutBtn" style="display:none;">Logout</button>
+  </header>
+
+  <div class="container">
+    <!-- Profile Section -->
+    <div class="profile-card">
+      <img src="https://via.placeholder.com/80" alt="Profile Picture" id="profilePic">
+      <div>
+        <h2 id="profileName">Username</h2>
+        <p>Member since <span id="memberSince">2025</span></p>
+        <label for="uploadInput" class="upload-btn">Update Profile Picture</label>
+        <input type="file" id="uploadInput" accept="image/*">
+      </div>
+    </div>
+
+    <!-- Stats -->
+    <div class="stats-grid">
+      <div class="stat-box">
+        <h3 id="postCount">0</h3>
+        <p>Posts</p>
+      </div>
+      <div class="stat-box">
+        <h3 id="waterSaved">0</h3>
+        <p>Liters of Water Saved</p>
+      </div>
+    </div>
+
+    <!-- Posts -->
+    <div class="recent-activity">
+      <h3>My Posts</h3>
+      <div id="myPostsList" class="posts-grid"></div>
+    </div>
+  </div>
+
+  <script>
+    function checkLogin() {
+      const username = localStorage.getItem("username");
+      const dashboardUsername = document.getElementById("dashboardUsername");
+      const profileName = document.getElementById("profileName");
+      const loginBtn = document.getElementById("loginBtn");
+      const logoutBtn = document.getElementById("logoutBtn");
+
+      if (username) {
+        dashboardUsername.textContent = username;
+        profileName.textContent = username;
+        loginBtn.style.display = "none";
+        logoutBtn.style.display = "inline-block";
+      } else {
+        dashboardUsername.textContent = "Guest";
+        profileName.textContent = "Guest";
+        loginBtn.style.display = "inline-block";
+        logoutBtn.style.display = "none";
+      }
+    }
+
+    async function loadMyPosts() {
+      const username = localStorage.getItem("username");
+      if (!username) return;
+
+      try {
+        const res = await fetch(`http://localhost:5000/api/posts/user/${username}`);
+        const posts = await res.json();
+
+        document.getElementById("postCount").textContent = posts.length;
+        document.getElementById("waterSaved").textContent = posts.length * 50; // Example logic
+
+        const postList = document.getElementById("myPostsList");
+        postList.innerHTML = posts.length
+          ? posts.map(p => `
+              <div class="post-tile">
+                <div>
+                  <strong>${p.username}</strong>
+                  <div class="post-date">${new Date(p.created_at).toLocaleString()}</div>
+                  <p>${p.message}</p>
+                </div>
+              </div>
+            `).join("")
+          : `<div class="post-tile">No posts yet.</div>`;
+      } catch (err) {
+        console.error("Error loading posts:", err);
+      }
+    }
+
+    document.getElementById("logoutBtn").addEventListener("click", () => {
+      localStorage.clear();
+      window.location.href = "index.html";
+    });
+
+    document.getElementById("loginBtn").addEventListener("click", () => {
+      window.location.href = "login.html";
+    });
+
+    document.getElementById("uploadInput").addEventListener("change", function() {
+      const file = this.files[0];
+      if (file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+          document.getElementById("profilePic").src = e.target.result;
+        };
+        reader.readAsDataURL(file);
+      }
+    });
+
+    document.addEventListener("DOMContentLoaded", () => {
+      checkLogin();
+      loadMyPosts();
+    });
+  </script>
+</body>
+</html>
